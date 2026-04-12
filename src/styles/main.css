@@ -423,3 +423,97 @@ kbd {
   background: #ff6a00;
   box-shadow: 0 0 10px rgba(255,106,0,1);
 }
+
+/* ── Light theme overrides ── */
+body.theme-light {
+  background: #f5efdc;
+  color: #1a1a1a;
+}
+body.theme-light #title-bar {
+  background: #e8e0c8;
+  border-bottom: 1px solid #c4bba0;
+}
+body.theme-light #title-bar .title { color: #2a2a2a; }
+body.theme-light #title-bar .window-controls button { color: #2a2a2a; }
+body.theme-light #title-bar .window-controls button:hover {
+  background: #d6cdaf;
+  color: #000;
+}
+body.theme-light #btn-help:hover {
+  background: #1e5fa822 !important;
+  color: #1e5fa8 !important;
+}
+body.theme-light #title-bar .window-controls .close-btn:hover {
+  background: #c0392b;
+  color: #fff;
+}
+body.theme-light #tab-bar {
+  background: #e8e0c8;
+  border-bottom: 1px solid #c4bba0;
+}
+body.theme-light #tab-bar::-webkit-scrollbar-thumb { background: #c4bba0; }
+body.theme-light .tab { color: #3a3a3a; }
+body.theme-light .tab:hover {
+  color: #000;
+  background: #ddd3b5;
+}
+body.theme-light .tab.active {
+  color: #000;
+  border-bottom-color: #1e5fa8;
+  background: #f5efdc;
+}
+body.theme-light .tab-close:hover { background: #c4bba0; }
+body.theme-light #shell-toggle {
+  color: #1e5fa8;
+  border: 1px solid #c4bba0;
+  background: #ddd3b5;
+}
+body.theme-light #shell-toggle:hover {
+  background: #c4bba0;
+  color: #154478;
+}
+body.theme-light #add-pane-btn { color: #3a3a3a; }
+body.theme-light #add-pane-btn:hover {
+  color: #000;
+  background: #ddd3b5;
+}
+body.theme-light #context-menu {
+  background: #f5efdc;
+  border: 1px solid #c4bba0;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+body.theme-light .ctx-item { color: #1a1a1a; }
+body.theme-light .ctx-item:hover { background: #ddd3b5; }
+body.theme-light .ctx-danger { color: #c0392b; }
+body.theme-light .ctx-danger:hover { background: #c0392b22; }
+body.theme-light .ctx-separator { background: #c4bba0; }
+body.theme-light .ctx-color-label { color: #3a3a3a; }
+body.theme-light .ctx-swatch:hover { border-color: #000; }
+body.theme-light #shortcuts-overlay { background: rgba(0,0,0,0.3); }
+body.theme-light #shortcuts-panel {
+  background: #f5efdc;
+  border: 1px solid #c4bba0;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+}
+body.theme-light .shortcuts-header {
+  border-bottom: 1px solid #c4bba0;
+  color: #000;
+}
+body.theme-light .shortcuts-header button { color: #3a3a3a; }
+body.theme-light .shortcuts-header button:hover {
+  background: #ddd3b5;
+  color: #000;
+}
+body.theme-light .shortcut-section h3 { color: #3a3a3a; }
+body.theme-light .shortcut-row { color: #1a1a1a; }
+body.theme-light kbd {
+  background: #ddd3b5;
+  border: 1px solid #c4bba0;
+  color: #000;
+  box-shadow: 0 1px 0 #c4bba0;
+}
+body.theme-light .shortcuts-footer {
+  border-top: 1px solid #c4bba0;
+  color: #3a3a3a;
+}
+body.theme-light .dot-demo { outline: 3px solid rgba(255,255,255,0.6); }

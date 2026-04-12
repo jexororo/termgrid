@@ -54,7 +54,7 @@
   border-radius: 4px;
   overflow: hidden;
   position: relative;
-  background: #0d1117;
+  background: #f5efdc;
 }
 
 .terminal-pane.focused {
@@ -208,6 +208,24 @@
 }
 
 /* xterm overrides */
+
+/* Force the xterm helper textarea to stay off-screen.
+   xterm.js repositions this textarea to follow the terminal cursor for IME,
+   but on Windows WebView2 it becomes visible as a blue input box that jumps
+   around when the terminal cursor moves (e.g. during Claude Code output). */
+.xterm-container .xterm-helper-textarea {
+  left: -9999em !important;
+  top: -9999em !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  outline: none !important;
+  border: none !important;
+  caret-color: transparent !important;
+  color: transparent !important;
+  background: transparent !important;
+}
+
 .xterm-container .xterm {
   height: 100%;
   overflow: hidden;
@@ -234,3 +252,25 @@
 .xterm-container .xterm-viewport::-webkit-scrollbar-thumb:hover {
   background: #484f58;
 }
+
+/* ── Light theme terminal overrides ── */
+body.theme-light .resize-handle { background: #c4bba0; }
+body.theme-light .resize-handle:hover,
+body.theme-light .resize-handle:active { background: #1e5fa8; }
+body.theme-light .terminal-pane {
+  border: 2px solid #1e5fa8;
+  background: #f5efdc;
+}
+body.theme-light .pane-label .status-dot { outline: 3px solid rgba(255,255,255,0.7); }
+body.theme-light .pane-label .status-dot.idle { background: #5a5a5a; }
+body.theme-light .drop-zone-inner {
+  border: 2px dashed #1e5fa8;
+  background: rgba(30,95,168,0.1);
+  color: #1e5fa8;
+}
+body.theme-light .drop-zone.drag-over .drop-zone-inner {
+  background: rgba(30,95,168,0.22);
+  border-color: #154478;
+}
+body.theme-light .xterm-container .xterm-viewport::-webkit-scrollbar-thumb { background: #c4bba0; }
+body.theme-light .xterm-container .xterm-viewport::-webkit-scrollbar-thumb:hover { background: #9e9575; }

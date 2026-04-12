@@ -161,6 +161,18 @@ fn save_clipboard_image(data: String, ext: String) -> Result<String, String> {
     Ok(path.to_string_lossy().to_string())
 }
 
+#[tauri::command]
+fn clipboard_read_text() -> Result<String, String> {
+    let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    cb.get_text().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn clipboard_write_text(text: String) -> Result<(), String> {
+    let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    cb.set_text(text).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState {
@@ -172,6 +184,8 @@ fn main() {
             resize_pty,
             destroy_pty,
             save_clipboard_image,
+            clipboard_read_text,
+            clipboard_write_text,
         ])
         .run(tauri::generate_context!())
         .expect("error while running TermGrid");

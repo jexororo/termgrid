@@ -13,6 +13,8 @@
     resizePty: function (id, cols, rows) { return invoke('resize_pty', { id: id, cols: cols, rows: rows }); },
     destroyPty: function (id) { return invoke('destroy_pty', { id: id }); },
     saveClipboardImage: function (data, ext) { return invoke('save_clipboard_image', { data: data, ext: ext }); },
+    clipboardRead: function () { return invoke('clipboard_read_text'); },
+    clipboardWrite: function (text) { return invoke('clipboard_write_text', { text: text }); },
     onPtyData: function (cb) { listen('pty:data', function (event) { cb(event.payload.id, event.payload.data); }); },
     onPtyExit: function (cb) { listen('pty:exit', function (event) { cb(event.payload.id, event.payload.code); }); },
     minimize: function () { tauriWindow.getCurrentWindow().minimize(); },
@@ -61,9 +63,25 @@
     { pattern: /ssh\s+(\S+)/i, name: function(m) { return 'ssh ' + m[1]; } },
     { pattern: /Server running on port\s*(\d+)/i, name: function(m) { return 'Server :' + m[1]; } },
     { pattern: /listening on.*:(\d+)/i, name: function(m) { return 'Server :' + m[1]; } },
+    { pattern: /localhost:(\d+)/i, name: function(m) { return 'Server :' + m[1]; } },
     { pattern: /vite/i, name: 'Vite' },
     { pattern: /webpack/i, name: 'Webpack' },
+    { pattern: /cargo\s+(build|run|test|check)/i, name: function(m) { return 'cargo ' + m[1]; } },
+    { pattern: /pnpm\s+(run\s+)?dev/i, name: 'pnpm dev' },
+    { pattern: /yarn\s+(run\s+)?dev/i, name: 'yarn dev' },
+    // Detect .bat file execution
+    { pattern: /[\\/]([^\\/]+)\.bat\b/i, name: function(m) { return m[1] + '.bat'; } },
   ];
+
+  // Strip all ANSI escape sequences (CSI, OSC, simple escapes)
+  function stripAnsi(str) {
+    return str
+      .replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '')  // CSI sequences: \x1b[...X
+      .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')  // OSC sequences: \x1b]...BEL
+      .replace(/\x1b[()][0-9A-Za-z]/g, '')  // charset sequences
+      .replace(/\x1b[a-zA-Z]/g, '')  // simple escape sequences
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');  // control chars (keep \t \n \r)
+  }
 
   function createNameGuesser() {
     var buffer = [];
@@ -72,7 +90,8 @@
 
     return {
       feed: function (data) {
-        var lines = data.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
+        var clean = stripAnsi(data);
+        var lines = clean.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
         buffer = buffer.concat(lines);
         if (buffer.length > 30) buffer = buffer.slice(-30);
       },
@@ -400,8 +419,8 @@
     delete panes[paneId];
   }
 
-  // ── Terminal theme (shared) ──
-  var TERM_THEME = {
+  // ── Terminal themes ──
+  var THEME_DARK = {
     background: '#0d1117',
     foreground: '#c9d1d9',
     cursor: '#58a6ff',
@@ -423,6 +442,50 @@
     brightCyan: '#56d4dd',
     brightWhite: '#f0f6fc',
   };
+  var THEME_LIGHT = {
+    background: '#f5efdc',
+    foreground: '#1a1a1a',
+    cursor: '#000000',
+    selectionBackground: '#c9bc90',
+    black: '#000000',
+    red: '#8a1d14',
+    green: '#1e5720',
+    yellow: '#6d5000',
+    blue: '#0d3d78',
+    magenta: '#5e2a7e',
+    cyan: '#005158',
+    white: '#2a2a2a',
+    brightBlack: '#3a3a3a',
+    brightRed: '#a0221a',
+    brightGreen: '#276b28',
+    brightYellow: '#7a5c00',
+    brightBlue: '#14508e',
+    brightMagenta: '#6e3592',
+    brightCyan: '#006874',
+    brightWhite: '#000000',
+  };
+  var TERM_THEME = (localStorage.getItem('termgrid-theme') === 'dark') ? THEME_DARK : THEME_LIGHT;
+
+  function applyTheme(name) {
+    TERM_THEME = (name === 'dark') ? THEME_DARK : THEME_LIGHT;
+    localStorage.setItem('termgrid-theme', name);
+    document.body.classList.toggle('theme-light', name !== 'dark');
+    Object.keys(panes).forEach(function (id) {
+      var p = panes[id];
+      if (p.terminal) p.terminal.options.theme = TERM_THEME;
+      if (p.element) p.element.style.background = TERM_THEME.background;
+    });
+  }
+  applyTheme(localStorage.getItem('termgrid-theme') === 'dark' ? 'dark' : 'light');
+  window.toggleTheme = function () {
+    applyTheme(TERM_THEME === THEME_DARK ? 'light' : 'dark');
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'T' || e.key === 't')) {
+      e.preventDefault();
+      window.toggleTheme();
+    }
+  });
 
   // Create a fresh xterm Terminal and attach it to a pane.
   // Can be called multiple times — disposes old terminal first.
@@ -454,6 +517,23 @@
         termgrid.writePty(pane.paneId, '\x1b\x7f');
         return false;
       }
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'c' || e.key === 'C')) {
+        var sel = term.getSelection();
+        if (sel && sel.length > 0) {
+          termgrid.clipboardWrite(sel).catch(function () {});
+          term.clearSelection();
+          e.preventDefault();
+          return false;
+        }
+        return true;
+      }
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'v' || e.key === 'V')) {
+        termgrid.clipboardRead().then(function (text) {
+          if (text) termgrid.writePty(pane.paneId, text);
+        }).catch(function () {});
+        e.preventDefault();
+        return false;
+      }
       return true;
     });
   }
@@ -477,7 +557,7 @@
   function resizePane(pane) {
     if (!pane.fitAddon || !pane.terminal || !pane.element) return;
     var xtermDiv = pane.element.querySelector('.xterm-container');
-    if (!xtermDiv || xtermDiv.offsetWidth < 50 || xtermDiv.offsetHeight < 50) return;
+    if (!xtermDiv || xtermDiv.offsetWidth < 10 || xtermDiv.offsetHeight < 10) return;
 
     // Check if dimensions actually changed
     var dims = pane.fitAddon.proposeDimensions();
@@ -485,9 +565,19 @@
     var newCols = Math.max(dims.cols, 2), newRows = Math.max(dims.rows, 1);
     if (newCols === pane.terminal.cols && newRows === pane.terminal.rows) return;
 
+    // Don't recreate too often — prevents observer thrashing during typing
+    var now = Date.now();
+    if (pane._lastRecreate && now - pane._lastRecreate < 300) return;
+    pane._lastRecreate = now;
+
     // Destroy old terminal, create fresh one — zero stale content
     createTerminal(pane, xtermDiv);
     pane.fitAddon.fit();
+
+    // Hide cursor until the program's SIGWINCH redraw positions it correctly.
+    // Without this, the fresh terminal shows cursor at 0,0 and it jumps around
+    // as ConPTY/program send cursor positioning commands during redraw.
+    pane.terminal.write('\x1b[?25l');
 
     // Buffer PTY data briefly to filter ConPTY's stale repaint
     pane._resizeBuffer = '';
